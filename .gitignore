@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+
+# Gizli anahtar ve programın ürettiği dosyalar depoya girmesin
+anahtarlar/
+sifreli.json
+*.bin
+*.wav

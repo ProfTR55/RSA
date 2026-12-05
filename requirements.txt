@@ -1,0 +1,2 @@
+# Sadece hibrit (RSA + AES) ozelligi icin gerekli. RSA kismi standart kutuphaneyle calisir.
+cryptography>=42
