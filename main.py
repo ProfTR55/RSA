@@ -7,6 +7,8 @@ Komutlar:
   python main.py asal-test 561
   python main.py asal-listele 100
   python main.py asal-uret --bit 512
+  python main.py us-al 77 17 3233
+  python main.py mod-ters 17 3120
   python main.py demo
   python main.py hibrit-sifrele --mesaj "Merhaba hocam"     (ek: RSA + AES)
   python main.py hibrit-coz
@@ -18,7 +20,7 @@ import textwrap
 import time
 from pathlib import Path
 
-from asal import (MR_TUR_SAYISI, asal_mi_deneme, asal_uret, en_kucuk_bolen,
+from asal import (KUCUK_ASALLAR, MR_TUR_SAYISI, asal_mi_deneme, asal_uret, en_kucuk_bolen,
                   eratosten_elegi, fermat_testi, miller_rabin)
 from anahtar import (AcikAnahtar, GizliAnahtar, acik_anahtar_yukle, anahtar_uret,
                      anahtarlari_kaydet, gizli_anahtar_yukle)
@@ -165,6 +167,16 @@ def komut_hibrit_coz(args: argparse.Namespace) -> None:
 
 
 # -------------------------------------------------------------------- asal-test
+def _mr_aciklama(n: int, asal: bool) -> str:
+    """Miller-Rabin sonucunun hangi aşamada belli olduğunu söyler."""
+    for p in KUCUK_ASALLAR:                 # miller_rabin() ile aynı ön eleme
+        if n == p:
+            return "1000'den küçük asallar listesinde"
+        if n % p == 0:
+            return f"ön eleme: {p} ile bölünüyor, tur gerekmedi"
+    return f"{MR_TUR_SAYISI} turun hepsini geçti" if asal else "tanık bulundu"
+
+
 def komut_asal_test(args: argparse.Namespace) -> None:
     n = args.sayi
     print(f"Sayı: {kisalt(n)} ({n.bit_length()} bit)")
@@ -191,7 +203,7 @@ def komut_asal_test(args: argparse.Namespace) -> None:
     sure_mr = (time.perf_counter() - bas) * 1000
 
     print(f"  Fermat (a=2)   {sure_f:10.3f} ms   {'ASAL' if fermat else 'BİLEŞİK'}")
-    print(f"  Miller-Rabin   {sure_mr:10.3f} ms   {'ASAL' if mr else 'BİLEŞİK'} ({MR_TUR_SAYISI} tur)")
+    print(f"  Miller-Rabin   {sure_mr:10.3f} ms   {'ASAL' if mr else 'BİLEŞİK'} ({_mr_aciklama(n, mr)})")
     if fermat and not mr:
         print("  Not: Fermat testi yanıldı, bu sayı 2 tabanına göre sahte asal. "
               "561 gibi Carmichael sayıları n ile aralarında asal her tabanda yanıltır.")
@@ -227,6 +239,60 @@ def _kucuk_e_sec(phi: int) -> int:
     while ebob(e, phi) != 1:
         e += 2
     return e
+
+
+def _oklid_tablosu(e: int, m: int, girinti: str) -> int:
+    """mod_ters(e, m) hesabını genişletilmiş Öklid tablosu olarak basar, d'yi döndürür."""
+    adimlar = []
+    d = mod_ters(e, m, adimlar)
+    y_bir = None
+    for bolunen, bolum, bolen, kalan, x, y in adimlar:
+        satir = f"{girinti}  {bolunen:>8} = {bolum:>5} × {bolen:<8} + {kalan:<8}"
+        if kalan != 0:
+            satir += f"{kalan} = {m}·({x}) + {e}·({y})"
+        if kalan == 1:
+            y_bir = y
+        print(satir.rstrip())
+    print(f"{girinti}Kalan 1 olan satırda {e}'nin katsayısı {y_bir}, yani d = {y_bir} mod {m} = {d}")
+    print(f"{girinti}Kontrol: {e} × {d} = {e * d} = {(e * d) // m} × {m} + {(e * d) % m}")
+    return d
+
+
+def _us_tablosu(taban: int, us: int, mod: int, girinti: str) -> int:
+    """taban^us mod mod hesabını kare al ve çarp tablosu olarak basar, sonucu döndürür."""
+    iz = []
+    sonuc = mod_us(taban, us, mod, iz)
+    gt = max(11, len(str(mod)))          # sütun genişlikleri büyük sayılarda da hizalı kalsın
+    gs = max(5, len(str(mod)))
+    print(f"{girinti}{taban}^{us} mod {mod}, üs ikilik tabanda {bin(us)[2:]} (bitler sağdan sola okunur):")
+    print(f"{girinti}  bit   {'taban^(2^i)':>{gt}}   {'sonuç':>{gs}}")
+    for bit, t, s in iz:
+        print(f"{girinti}  {bit:>3}   {t:>{gt}}   {s:>{gs}}")
+    print(f"{girinti}{taban}^{us} mod {mod} = {sonuc}")
+    return sonuc
+
+
+def komut_us_al(args: argparse.Namespace) -> None:
+    if args.mod < 1 or args.us < 0:
+        raise ValueError("mod en az 1, üs en az 0 olmalı")
+    if args.us.bit_length() > 64:
+        sonuc = mod_us(args.taban, args.us, args.mod)
+        print(f"Üs {args.us.bit_length()} bit, tablo çok uzun olacağı için sadece sonuç: {kisalt(sonuc)}")
+    else:
+        sonuc = _us_tablosu(args.taban, args.us, args.mod, "")
+    kontrol = pow(args.taban, args.us, args.mod)
+    print(f"Python pow ile kontrol: {kisalt(kontrol)} ({'aynı' if kontrol == sonuc else 'FARKLI'})")
+
+
+def komut_mod_ters(args: argparse.Namespace) -> None:
+    e, m = args.e, args.m
+    if not 1 < e < m:
+        raise ValueError("1 < e < m olmalı")
+    g = ebob(e, m)
+    if g != 1:
+        raise ValueError(f"EBOB({e}, {m}) = {g}, bu yüzden {e} sayısının mod {m} tersi yok")
+    print(f"{e} sayısının mod {m} tersi (genişletilmiş Öklid):")
+    _oklid_tablosu(e, m, "")
 
 
 def komut_demo(args: argparse.Namespace) -> None:
@@ -269,19 +335,8 @@ def komut_demo(args: argparse.Namespace) -> None:
     print(f"ADIM 3  φ(n) = (p-1) × (q-1) = {p - 1} × {q - 1} = {phi}")
     print(f"ADIM 4  e = {e}, EBOB({e}, {phi}) = 1 olduğu için geçerli")
 
-    adimlar = []
-    d = mod_ters(e, phi, adimlar)
     print("ADIM 5  d = e^-1 mod φ(n), genişletilmiş Öklid ile:")
-    y_bir = None
-    for bolunen, bolum, bolen, kalan, x, y in adimlar:
-        satir = f"          {bolunen:>8} = {bolum:>5} × {bolen:<8} + {kalan:<8}"
-        if kalan != 0:
-            satir += f"{kalan} = {phi}·({x}) + {e}·({y})"
-        if kalan == 1:
-            y_bir = y
-        print(satir.rstrip())
-    print(f"        Kalan 1 olan satırda {e}'nin katsayısı {y_bir}, yani d = {y_bir} mod {phi} = {d}")
-    print(f"        Kontrol: e × d = {e} × {d} = {e * d} = {(e * d) // phi} × {phi} + {(e * d) % phi}")
+    d = _oklid_tablosu(e, phi, "        ")
     print(f"ADIM 6  Açık anahtar (n = {n}, e = {e})   Gizli anahtar (n = {n}, d = {d})")
 
     acik = AcikAnahtar(n=n, e=e)
@@ -290,26 +345,13 @@ def komut_demo(args: argparse.Namespace) -> None:
     print("ADIM 7  Şifreleme: c = m^e mod n")
     if args.sayi is None:
         print(f"        \"{args.mesaj}\" -> UTF-8 baytları: {degerler}")
-    m0 = degerler[0]
-    iz = []
-    c0 = mod_us(m0, e, n, iz)
-    print(f"        m = {m0} için kare al ve çarp, e = {e} = {bin(e)[2:]} (ikilik, sağdan okunur):")
-    print("          bit   taban^(2^i)   sonuç")
-    for bit, taban, sonuc in iz:
-        print(f"          {bit:>3}   {taban:>11}   {sonuc:>5}")
-    print(f"        {m0}^{e} mod {n} = {c0}")
+    _us_tablosu(degerler[0], e, n, "        ")
     sifreli = [sayi_sifrele(m, acik) for m in degerler]
     print(f"        Bütün şifreli değerler: {sifreli}")
 
     print("ADIM 8  Çözme: m = c^d mod n")
-    iz = []
-    mod_us(sifreli[0], d, n, iz)
-    print(f"        c = {sifreli[0]} için kare al ve çarp, d = {d} = {bin(d)[2:]} (ikilik):")
-    print("          bit   taban^(2^i)   sonuç")
-    for bit, taban, sonuc in iz:
-        print(f"          {bit:>3}   {taban:>11}   {sonuc:>5}")
+    _us_tablosu(sifreli[0], d, n, "        ")
     cozulen = [sayi_coz(c, gizli) for c in sifreli]
-    print(f"        {sifreli[0]}^{d} mod {n} = {cozulen[0]}")
     print(f"        Bütün çözülen değerler: {cozulen}")
     if args.sayi is None:
         print(f"        Baytlar -> metin: \"{bytes(cozulen).decode('utf-8')}\"")
@@ -371,6 +413,17 @@ def main() -> None:
     p = sub.add_parser("asal-uret", help="Rastgele büyük asal üret")
     p.add_argument("--bit", type=int, default=512)
     p.set_defaults(func=komut_asal_uret)
+
+    p = sub.add_parser("us-al", help="taban^us mod m hesabını kare al ve çarp tablosuyla göster")
+    p.add_argument("taban", type=int)
+    p.add_argument("us", type=int)
+    p.add_argument("mod", type=int)
+    p.set_defaults(func=komut_us_al)
+
+    p = sub.add_parser("mod-ters", help="e sayısının mod m tersini genişletilmiş Öklid tablosuyla göster")
+    p.add_argument("e", type=int)
+    p.add_argument("m", type=int)
+    p.set_defaults(func=komut_mod_ters)
 
     p = sub.add_parser("demo", help="Küçük sayılarla RSA'yı adım adım göster")
     p.add_argument("--p", type=int, default=61)

@@ -1,5 +1,7 @@
 # Python ile RSA Kodlama: Kaynak Kod Açıklaması
 
+Bu doküman, 5. Grup olarak hazırladığımız "Python ile RSA Kodlama" ödevinin kaynak kod açıklaması.
+
 Bu program RSA'yı hazır bir kriptografi kütüphanesi kullanmadan, sadece Python'un standart kütüphanesiyle sıfırdan uyguluyor. Asal sayıları kendi testlerimizle buluyoruz, gizli anahtarı kendi yazdığımız genişletilmiş Öklid fonksiyonuyla hesaplıyoruz. Şifreleme ve çözmede de Python'un `pow` fonksiyonu yerine kendi hızlı üs alma fonksiyonumuzu kullanıyoruz. RSA kısmı için Python 3.10 veya üstü yeterli, ek paket gerekmiyor.
 
 Ödevin istediklerine ek olarak RSA'nın yanına AES ekledik. `hibrit.py` gerçek sistemlerde olduğu gibi veriyi AES-256-GCM ile, AES anahtarını da bizim RSA kodumuzla şifreliyor (bölüm 11). Bu ek kısım için `cryptography` paketi gerekiyor (`pip install -r requirements.txt`).
@@ -30,6 +32,8 @@ python main.py coz
 python main.py asal-test 561
 python main.py asal-listele 100
 python main.py asal-uret --bit 512
+python main.py us-al 77 17 3233
+python main.py mod-ters 17 3120
 python test_mesajlar.py
 python deney_asal.py
 python main.py hibrit-sifrele --mesaj "Merhaba hocam"
@@ -295,9 +299,9 @@ return bytes(sonuc).decode("utf-8")
 
 ## 9. main.py ve demo
 
-`main.py` dokuz alt komut sunuyor: `anahtar-uret`, `sifrele`, `coz`, `asal-test`, `asal-listele`, `asal-uret`, `demo` ve ek özellik için `hibrit-sifrele` ile `hibrit-coz`. `cryptography` paketi sadece hibrit komutları çalışınca yükleniyor, bu yüzden paket kurulu olmasa da RSA komutları çalışıyor. Komutlar sadece ilgili modüllerin fonksiyonlarını çağırıp sonucu yazdırıyor, hesap mantığının hepsi diğer dosyalarda. Hatalar (yanlış anahtar, eksik dosya, uygun olmayan sayı) yakalanıp "HATA: ..." diye tek satırla gösteriliyor.
+`main.py` on bir alt komut sunuyor: `anahtar-uret`, `sifrele`, `coz`, `asal-test`, `asal-listele`, `asal-uret`, `us-al`, `mod-ters`, `demo` ve ek özellik için `hibrit-sifrele` ile `hibrit-coz`. `cryptography` paketi sadece hibrit komutları çalışınca yükleniyor, bu yüzden paket kurulu olmasa da RSA komutları çalışıyor. Komutlar sadece ilgili modüllerin fonksiyonlarını çağırıp sonucu yazdırıyor, hesap mantığının hepsi diğer dosyalarda. Hatalar (yanlış anahtar, eksik dosya, uygun olmayan sayı) yakalanıp "HATA: ..." diye tek satırla gösteriliyor.
 
-`demo` komutu küçük sayılarla bütün akışı adım adım basıyor: asalların kontrolü, n, φ(n), e seçimi, genişletilmiş Öklid tablosu, kare al ve çarp tablosu, şifreleme, çözme. Ardından iki ek bölüm geliyor. "ZAYIFLIK" bölümü bayt bayt şifrelemede aynı harfin hep aynı değeri verdiğini gösteriyor. "SALDIRGAN GÖZÜYLE" bölümü küçük n'nin çarpanlarına ayrılıp d'nin bulunabildiğini gösteriyor. Sayılar elle kontrol edilebilecek kadar küçük olduğu için sözlü anlatımda bu çıktı üzerinden gidilebilir.
+`demo` komutu küçük sayılarla bütün akışı adım adım basıyor: asalların kontrolü, n, φ(n), e seçimi, genişletilmiş Öklid tablosu, kare al ve çarp tablosu, şifreleme, çözme. Ardından iki ek bölüm geliyor. "ZAYIFLIK" bölümü bayt bayt şifrelemede aynı harfin hep aynı değeri verdiğini gösteriyor. "SALDIRGAN GÖZÜYLE" bölümü küçük n'nin çarpanlarına ayrılıp d'nin bulunabildiğini gösteriyor. Sayılar elle kontrol edilebilecek kadar küçük. `us-al` ve `mod-ters` komutları da kare al ve çarp ile genişletilmiş Öklid tablolarını istenen sayılar için ayrı ayrı basıyor, örneğin `python main.py us-al 77 17 3233` ve `python main.py mod-ters 7 40`. Böylece bu tablolar sunum sırasında verilen herhangi bir sayıyla da gösterilebiliyor.
 
 ## 10. Görev 5: Farklı mesajlarla test (test_mesajlar.py)
 
@@ -368,7 +372,7 @@ Verinin dışındaki toplam ek yük sabit 292 bayt. Çözme ters sırayla işliy
 
 **Etiket ve ek doğrulanan veri.** GCM şifreli verinin değişip değişmediğini 16 baytlık etiketle kesin olarak anlıyor. Başlığı ve şifreli AES anahtarını da etikete dahil ettik (ek doğrulanan veri, İngilizcesi AAD). Paketin herhangi bir baytı değişirse çözme "AES doğrulaması başarısız" hatasıyla reddediliyor. Saf RSA'da bozulma sadece dolgu kontrolüne takılırsa fark ediliyordu, burada fark edilmesi kesin. `test_aes_kismi_degisirse_kesin_fark_edilir` bunu deniyor.
 
-**Neden AES'i de sıfırdan yazmadık?** Ödevin konusu RSA ve onun tamamını kendimiz yazdık. AES ek bir katman. Simetrik şifreyi kendin yazmak güvenlik açısından önerilmiyor (yan kanal açıkları, kip hataları), bu yüzden kriptografide standart olan `cryptography` paketinin `AESGCM` sınıfını kullandık. Steganografi projemizde de aynı paketi kullanmıştık.
+**Neden AES'i de sıfırdan yazmadık?** Ödevin konusu RSA ve onun tamamını kendimiz yazdık. AES ek bir katman. Simetrik şifreyi kendin yazmak güvenlik açısından önerilmiyor (yan kanal açıkları, kip hataları), bu yüzden kriptografide standart olan `cryptography` paketinin `AESGCM` sınıfını kullandık.
 
 Ölçüm sonuçları (`python deney_hibrit.py`, 2048 bit anahtar, süreler şifreleme / çözme):
 
@@ -380,7 +384,7 @@ Verinin dışındaki toplam ek yük sabit 292 bayt. Çözme ters sırayla işliy
 | 1 MB | 4082 | ~0,5 sn / ~2,5 dk (tahmini) | 2,5 ms / 40,4 ms | 1.044.992 B | 1.000.292 B |
 | 10 MB | 40817 | ~5,5 sn / ~24,9 dk (tahmini) | 9,6 ms / 51,7 ms | 10.449.152 B | 10.000.292 B |
 
-Hibrit çözmenin süresi veri büyüse de neredeyse sabit kalıyor, çünkü zamanın çoğu tek bir RSA bloğunu, yani AES anahtarını çözmeye gidiyor. Steganografi projesindeki 480.044 baytlık konuşma kaydını da bu yolla denedik. Şifreleme 1,5 ms, çözme 23,9 ms sürdü ve çözülen dosyanın SHA-256 özeti orijinaliyle aynı çıktı. Sadece RSA ile aynı dosya 1960 blok ediyor ve çözmesi yaklaşık 45 saniye sürüyor.
+Hibrit çözmenin süresi veri büyüse de neredeyse sabit kalıyor, çünkü zamanın çoğu tek bir RSA bloğunu, yani AES anahtarını çözmeye gidiyor. 480.044 baytlık bir konuşma kaydını (WAV dosyası) da bu yolla denedik. Şifreleme 1,5 ms, çözme 23,9 ms sürdü ve çözülen dosyanın SHA-256 özeti orijinaliyle aynı çıktı. Sadece RSA ile aynı dosya 1960 blok ediyor ve çözmesi yaklaşık 45 saniye sürüyor.
 
 `test_hibrit.py` 8 test içeriyor:
 - 12 mesajın hibrit şifrelenip çözülmesi
@@ -410,7 +414,9 @@ Son çalıştırmada 8 testin 8'i de geçti.
 
 **Anahtar uzunluğu.** NIST SP 800-57'ye göre 2048 bitlik RSA yaklaşık 112 bitlik güvenlik sağlıyor ve 2030'a kadar kabul ediliyor, sonrası için 3072 bit öneriliyor. Büyük bir kuantum bilgisayar Shor algoritmasıyla n'yi çarpanlarına ayırabileceği için uzun vadede kuantuma dayanıklı algoritmalara geçiş planlanıyor.
 
-## 13. Hocanın sorabileceği sorular
+## 13. Tasarım kararları: soru ve cevap
+
+Projede verdiğimiz kararların gerekçelerini soru-cevap şeklinde topladık.
 
 **RSA'yı kırmak neden zor?** n herkese açık ama d'yi hesaplamak için φ(n), onun için de p ve q gerekiyor. 2048 bitlik bir sayıyı çarpanlarına ayırmanın bilinen hızlı bir yolu yok. Demo'da 3233'ü anında ayırıp d'yi bulduk. Aynı yol 2048 bitte yaklaşık 2^1023 bölme ister.
 
@@ -420,7 +426,7 @@ Son çalıştırmada 8 testin 8'i de geçti.
 
 **Fermat testi neden yetmiyor?** Carmichael sayıları yüzünden. 561 bileşik ama 2^560 mod 561 = 1. Miller-Rabin aradaki kareleri de kontrol ediyor ve 67² ≡ 1 iken 67'nin ±1 olmadığını görüp 561'in bileşik olduğunu anlıyor.
 
-**d'yi nasıl buldun?** Genişletilmiş Öklid ile. 3120 ve 17 için bölme adımlarını yapıp her kalanı 3120·x + 17·y olarak yazdık. Kalan 1 olduğunda y = −367 çıktı ve d = −367 mod 3120 = 2753. Kontrol: 17 × 2753 = 46801 = 15 × 3120 + 1.
+**d nasıl bulunuyor?** Genişletilmiş Öklid ile. 3120 ve 17 için bölme adımlarını yapıp her kalanı 3120·x + 17·y olarak yazdık. Kalan 1 olduğunda y = −367 çıktı ve d = −367 mod 3120 = 2753. Kontrol: 17 × 2753 = 46801 = 15 × 3120 + 1.
 
 **e neden 65537?** Asal ve ikilikte sadece iki tane 1 biti var, bu yüzden şifreleme 17 turda bitiyor. e = 3 gibi çok küçük değerler dolgusuz kullanımda küçük mesajlarda küpkök saldırısına açık.
 
@@ -434,7 +440,7 @@ Son çalıştırmada 8 testin 8'i de geçti.
 
 **Şifreleme neden çözmeden hızlı?** e 17 bit, d yaklaşık 2048 bit. Kare al ve çarp döngüsü üssün bit sayısı kadar dönüyor. Ölçümde şifreleme 0,2 ms, çözme 23 ms.
 
-**pow varken neden kendi üs alma fonksiyonunu yazdın?** Algoritmanın nasıl çalıştığını göstermek için. Testte 300 rastgele örnekte `pow` ile aynı sonucu verdiğini kontrol ettik. `pow` C ile yazıldığı için biraz daha hızlı ama yaptığı iş aynı.
+**Python'da pow varken neden kendi üs alma fonksiyonumuzu yazdık?** Algoritmanın nasıl çalıştığını göstermek için. Testte 300 rastgele örnekte `pow` ile aynı sonucu verdiğini kontrol ettik. `pow` C ile yazıldığı için biraz daha hızlı ama yaptığı iş aynı.
 
 **Neden random değil de secrets?** `random` modülü Mersenne Twister kullanıyor ve art arda 624 çıktısı görülürse sonraki çıktıları tahmin edilebiliyor. `secrets` işletim sisteminin kriptografik rastgele sayı üreticisini kullanıyor. Anahtar üretiminde tahmin edilebilir sayı kullanmak anahtarı tahmin edilebilir yapar.
 
@@ -444,6 +450,6 @@ Son çalıştırmada 8 testin 8'i de geçti.
 
 **GCM etiketi ne işe yarıyor?** Şifreli veri, başlık ya da şifreli anahtar değiştirilirse çözme kesin olarak reddediliyor. Yani hibrit modda gizliliğin yanında bütünlük de sağlanıyor.
 
-**AES'i neden sıfırdan yazmadın?** Ödevin konusu RSA ve onu tamamen kendimiz yazdık. Simetrik şifreyi kendin yazmak güvenlik açısından önerilmiyor, bu yüzden AES için standart `cryptography` paketini kullandık.
+**AES neden sıfırdan yazılmadı?** Ödevin konusu RSA ve onu tamamen kendimiz yazdık. Simetrik şifreyi kendin yazmak güvenlik açısından önerilmiyor, bu yüzden AES için standart `cryptography` paketini kullandık.
 
-**Bu RSA programı steganografi projesiyle birleştirilebilir mi?** Evet. `hibrit-sifrele --dosya` komutu ses dosyasını zaten şifreleyebiliyor, 480 KB'lık konuşma kaydıyla denedik. Çıkan paket steganografi projesindeki gibi bir müziğin içine gömülebilir. Böylece parola paylaşmaya gerek kalmıyor: açık anahtarı olan herkes şifreleyebiliyor, sadece gizli anahtarın sahibi açabiliyor.
+**Hibrit yöntem ses ya da resim gibi dosyalarda da çalışıyor mu?** Evet. `hibrit-sifrele --dosya` her türlü dosyayı şifreliyor ve boyut sınırı yok. 480 KB'lık bir konuşma kaydıyla denedik, çözülen dosya birebir aynı çıktı. Parola paylaşmaya da gerek kalmıyor: açık anahtarı olan herkes şifreleyebiliyor, sadece gizli anahtarın sahibi açabiliyor.

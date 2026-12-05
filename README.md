@@ -15,6 +15,19 @@ Bu depo "5. Grup – Python ile RSA Kodlama" ödevi için hazırlandı.
 
 Kaynak kodun ayrıntılı açıklaması [KOD_ACIKLAMASI.md](KOD_ACIKLAMASI.md) dosyasında.
 
+## Ekip ve iş bölümü
+
+Projeyi altı kişi sunuyoruz. Her üye bir bölümü anlatıyor ve o bölümün kodunu canlı çalıştırarak gösteriyor. Sıra, programın akışını izliyor: asal sayılar, anahtar, şifreleme, test.
+
+| Sıra | Üye | Anlattığı bölüm | Dosyalar |
+|---|---|---|---|
+| 1 | (ad soyad) | Giriş: RSA'nın fikri, neden çalıştığı, programın yapısı ve küçük sayılarla adım adım demo | `main.py`, `KOD_ACIKLAMASI.md` |
+| 2 | (ad soyad) | Görev 1, kısım 1: hızlı modüler üs alma, Eratosten eleği, deneme bölmesi, Fermat testi ve Carmichael sayıları | `matematik.py` (`mod_us`), `asal.py` |
+| 3 | (ad soyad) | Görev 1, kısım 2: Miller-Rabin testi, büyük asal üretimi ve hız deneyi | `asal.py`, `deney_asal.py` |
+| 4 | (ad soyad) | Görev 2: anahtar üretimi, EBOB, genişletilmiş Öklid ile d, anahtar dosyaları | `matematik.py`, `anahtar.py` |
+| 5 | (ad soyad) | Görev 3 ve 4: PKCS#1 v1.5 dolgu ile şifreleme ve şifre çözme | `sifreleme.py` |
+| 6 | (ad soyad) | Görev 5 ve ek özellik: farklı mesajlarla testler, RSA + AES hibrit şifreleme | `test_mesajlar.py`, `test_hibrit.py`, `hibrit.py`, `deney_hibrit.py` |
+
 ## Kurulum
 
 Python 3.10 veya üstü gerekiyor. RSA kısmı ek paket istemiyor, hibrit şifreleme için:
@@ -33,6 +46,8 @@ python main.py coz                                 # mesajı geri verir
 python main.py asal-test 561                       # üç yöntemle asallık testi
 python main.py asal-listele 100
 python main.py asal-uret --bit 512
+python main.py us-al 77 17 3233                    # kare al ve çarp tablosu
+python main.py mod-ters 17 3120                    # genişletilmiş Öklid tablosu
 python main.py hibrit-sifrele --dosya kayit.wav    # paket.bin (RSA + AES)
 python main.py hibrit-coz --cikti geri.wav
 ```
